@@ -32,13 +32,24 @@ router.get('/daily-reports/:date', verifyToken, isAdmin, async (req, res) => {
 
 router.get('/daily-reports/month/:month', verifyToken, isAdmin, async (req, res) => {
 	try {
-		const month = req.params.month;
-		const currentYear = dayjs().year();
-		if (!dayjs(`${currentYear}-${month}`, 'YYYY-MM', true).isValid()) {
-			return res.status(400).json({ error: 'Invalid month format. Use MM.' });
+		let { month } = req.params;
+		let year = dayjs().year();
+
+		if (/^\d{4}-\d{2}$/.test(month)) {
+			year = Number(month.slice(0, 4));
+			month = month.slice(5);
 		}
 
-		const startDate = `${currentYear}-${month}-01`;
+		if (!/^\d{2}$/.test(month) || Number(month) < 1 || Number(month) > 12) {
+			return res.status(400).json({ error: 'Invalid month format. Use MM or YYYY-MM.' });
+		}
+
+		const monthPrefix = `${year}-${month}`;
+		if (!dayjs(monthPrefix, 'YYYY-MM', true).isValid()) {
+			return res.status(400).json({ error: 'Invalid month format. Use MM or YYYY-MM.' });
+		}
+
+		const startDate = `${monthPrefix}-01`;
 		const endDate = dayjs(startDate).add(1, 'month').format('YYYY-MM-DD');
 
 		const summarySnapshot = await db

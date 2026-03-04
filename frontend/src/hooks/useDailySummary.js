@@ -1,9 +1,27 @@
-import axios from "axios";
-import { useCallback, useEffect, useState } from "react";
+import axios from 'axios';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
-export const useDailySummary = (apiBaseUrl) => {
+const padMonth = (value) => {
+	if (typeof value === 'number') {
+		return String(value).padStart(2, '0');
+	}
+	if (typeof value === 'string' && value.length === 1) {
+		return `0${value}`;
+	}
+	return value;
+};
+
+export const useDailySummary = (apiBaseUrl, { month, year } = {}) => {
 	const [employees, setEmployees] = useState([]);
 	const [isLoading, setIsLoading] = useState(false);
+
+	const now = useMemo(() => new Date(), []);
+	const defaultMonth = String(now.getMonth() + 1).padStart(2, '0');
+	const defaultYear = now.getFullYear();
+
+	const selectedMonth = padMonth(month ?? defaultMonth);
+	const selectedYear = year ?? defaultYear;
+	const yearMonthParam = `${selectedYear}-${selectedMonth}`;
 
 	const toIsoString = (value) => {
 		if (!value) return null;
@@ -21,18 +39,20 @@ export const useDailySummary = (apiBaseUrl) => {
 		setIsLoading(true);
 
 		try {
-			const month = new Date().toISOString().slice(5, 7);
 			const [usersResponse, dailyReportsResponse, punchesResponse] = await Promise.all([
 				axios.get(`${apiBaseUrl}/api/admin/users`, {
 					headers: {
 						Authorization: `Bearer ${token}`,
 					},
 				}),
-				axios.get(`${apiBaseUrl}/api/admin/daily-reports/month/${month}`, {
-					headers: {
-						Authorization: `Bearer ${token}`,
+				axios.get(
+					`${apiBaseUrl}/api/admin/daily-reports/month/${yearMonthParam}`,
+					{
+						headers: {
+							Authorization: `Bearer ${token}`,
+						},
 					},
-				}),
+				),
 				axios.get(`${apiBaseUrl}/api/admin/punches`, {
 					headers: {
 						Authorization: `Bearer ${token}`,
@@ -53,7 +73,7 @@ export const useDailySummary = (apiBaseUrl) => {
 				? dailyReportsResponse.data
 				: [];
 			const punches = Array.isArray(punchesResponse?.data) ? punchesResponse.data : [];
-			const currentMonthPrefix = `${new Date().getFullYear()}-${month}`;
+			const currentMonthPrefix = `${yearMonthParam}`;
 
 			const mappedById = new Map(
 				dailyReports.map((entry, index) => {
@@ -68,8 +88,8 @@ export const useDailySummary = (apiBaseUrl) => {
 								entry?.userId ||
 								'Unknown Employee',
 							employeeId: entry?.employeeId || entry?.userId || `EMP-${index + 1}`,
-							timeIn: entry?.timeIn || "--",
-							timeOut: entry?.timeOut || "--",
+							timeIn: entry?.timeIn || '--',
+							timeOut: entry?.timeOut || '--',
 							regularHours: Number(entry?.totals?.regularHours || 0),
 							overtime: Number(entry?.totals?.overtimeHours || 0),
 							nightDiff: Number(entry?.totals?.nightDiffHours || 0),
@@ -96,8 +116,8 @@ export const useDailySummary = (apiBaseUrl) => {
 						entry?.userId ||
 						'Unknown Employee',
 					employeeId: entry?.employeeId || entry?.userId || `EMP-${index + 1}`,
-					timeIn: toIsoString(entry?.timeIn) || "--",
-					timeOut: "--",
+					timeIn: toIsoString(entry?.timeIn) || '--',
+					timeOut: '--',
 					regularHours: Number(entry?.computed?.regularHours || 0),
 					overtime: Number(entry?.computed?.overtimeHours || 0),
 					nightDiff: Number(entry?.computed?.nightDiffHours || 0),
@@ -113,7 +133,7 @@ export const useDailySummary = (apiBaseUrl) => {
 		} finally {
 			setIsLoading(false);
 		}
-	}, [apiBaseUrl]);
+	}, [apiBaseUrl, yearMonthParam]);
 
 	useEffect(() => {
 		fetchDailySummary();
