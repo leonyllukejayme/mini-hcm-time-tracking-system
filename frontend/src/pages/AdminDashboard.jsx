@@ -1,22 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import KPICard from '../components/KPICard';
 import TeamSummaryTable from '../components/TeamSummaryTable';
+import MonthYearFilter from '../components/MonthYearFilter';
+import { MONTH_OPTIONS } from '../constants/months';
 import { useDailySummary } from '../hooks/useDailySummary';
-
-const MONTH_OPTIONS = [
-	{ value: '01', label: 'January' },
-	{ value: '02', label: 'February' },
-	{ value: '03', label: 'March' },
-	{ value: '04', label: 'April' },
-	{ value: '05', label: 'May' },
-	{ value: '06', label: 'June' },
-	{ value: '07', label: 'July' },
-	{ value: '08', label: 'August' },
-	{ value: '09', label: 'September' },
-	{ value: '10', label: 'October' },
-	{ value: '11', label: 'November' },
-	{ value: '12', label: 'December' },
-];
 
 const AdminDashboard = () => {
 	// Backend URL is injected from env so this page can run across deployments.
@@ -137,40 +124,14 @@ const AdminDashboard = () => {
 						<h3 className="font-black text-lg">Attndance list</h3>
 					</div>
 					{/* Month Year Filter */}
-					<div className="flex flex-wrap items-center gap-4">
-						<div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
-							<label htmlFor="month-filter" className="text-xs font-bold uppercase tracking-wide">
-								Month
-							</label>
-							<select
-								id="month-filter"
-								value={selectedMonth}
-								onChange={(event) => setSelectedMonth(event.target.value)}
-								className="text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
-								{MONTH_OPTIONS.map((option) => (
-									<option key={option.value} value={option.value}>
-										{option.label}
-									</option>
-								))}
-							</select>
-						</div>
-						<div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
-							<label htmlFor="year-filter" className="text-xs font-bold uppercase tracking-wide">
-								Year
-							</label>
-							<select
-								id="year-filter"
-								value={selectedYear}
-								onChange={(event) => setSelectedYear(event.target.value)}
-								className="text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
-								{yearOptions.map((year) => (
-									<option key={year} value={year}>
-										{year}
-									</option>
-								))}
-							</select>
-						</div>
-					</div>
+					<MonthYearFilter
+						selectedMonth={selectedMonth}
+						selectedYear={selectedYear}
+						onMonthChange={(event) => setSelectedMonth(event.target.value)}
+						onYearChange={(event) => setSelectedYear(event.target.value)}
+						monthOptions={MONTH_OPTIONS}
+						yearOptions={yearOptions}
+					/>
 					<div className="flex items-center gap-2">
 						<div className="relative">
 							<span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">

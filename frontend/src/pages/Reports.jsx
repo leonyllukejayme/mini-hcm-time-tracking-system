@@ -1,6 +1,8 @@
 import axios from 'axios';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chart, registerables } from 'chart.js';
+import MonthYearFilter from '../components/MonthYearFilter';
+import { MONTH_OPTIONS } from '../constants/months';
 
 Chart.register(...registerables);
 
@@ -53,6 +55,11 @@ export default function Reports() {
 	const [search, setSearch] = useState('');
 	const [metricsFilter, setMetricsFilter] = useState('all');
 	const [currentPage, setCurrentPage] = useState(1);
+	const today = new Date();
+	const defaultMonth = String(today.getMonth() + 1).padStart(2, '0');
+	const defaultYear = String(today.getFullYear());
+	const [selectedMonth, setSelectedMonth] = useState(defaultMonth);
+	const [selectedYear, setSelectedYear] = useState(defaultYear);
 	const [dailyData, setDailyData] = useState([]);
 	const [weeklyData, setWeeklyData] = useState([]);
 	const [loading, setLoading] = useState(true);
@@ -63,6 +70,11 @@ export default function Reports() {
 	const weeklyChartInstanceRef = useRef(null);
 
 	const entriesPerPage = 5;
+	const yearOptions = useMemo(() => {
+		const currentYear = new Date().getFullYear();
+		return Array.from({ length: 3 }, (_, index) => String(currentYear - index));
+	}, []);
+
 	useEffect(() => {
 		const fetchReports = async () => {
 			const token = localStorage.getItem('token');
@@ -73,11 +85,11 @@ export default function Reports() {
 
 			try {
 				setLoading(true);
-				const month = new Date().toISOString().slice(5, 7);
+				const yearMonthParam = `${selectedYear}-${selectedMonth}`;
 				const headers = { Authorization: `Bearer ${token}` };
 				const [usersResponse, dailyResponse] = await Promise.all([
 					axios.get(`${apiBaseUrl}/api/admin/users`, { headers }),
-					axios.get(`${apiBaseUrl}/api/admin/daily-reports/month/${month}`, {
+					axios.get(`${apiBaseUrl}/api/admin/daily-reports/month/${yearMonthParam}`, {
 						headers,
 					}),
 				]);
@@ -178,7 +190,7 @@ export default function Reports() {
 		};
 
 		fetchReports();
-	}, [apiBaseUrl]);
+	}, [apiBaseUrl, selectedMonth, selectedYear]);
 
 	const data = activeTab === 'daily' ? dailyData : weeklyData;
 
@@ -429,6 +441,15 @@ export default function Reports() {
 						</div>
 
 						<div className="flex flex-wrap items-center gap-4">
+							<MonthYearFilter
+								selectedMonth={selectedMonth}
+								selectedYear={selectedYear}
+								onMonthChange={(e) => setSelectedMonth(e.target.value)}
+								onYearChange={(e) => setSelectedYear(e.target.value)}
+								monthOptions={MONTH_OPTIONS}
+								yearOptions={yearOptions}
+								className="flex flex-wrap items-center gap-3"
+							/>
 							<div className="relative">
 								<span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
 									search
